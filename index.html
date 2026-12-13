@@ -1,0 +1,1701 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MetroFlow — Parc Métrologique &amp; EMT | ISO 10012 • ISO 14253-1 • OPPERET</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Range slider styling */
+    input[type="range"] {
+      accent-color: #0284c7;
+    }
+
+    /* Print styling for Fiche de Vie & Constat de Vérification */
+    @media print {
+      @page { size: A4 portrait; margin: 12mm; }
+      body { background: #fff !important; color: #0f172a !important; font-size: 11px; }
+      .no-print, aside, header, #toastContainer, #confirmModal, #equipModal { display: none !important; }
+      main { margin: 0 !important; padding: 0 !important; width: 100% !important; max-width: 100% !important; }
+      .print-only-active { display: block !important; position: static !important; inset: auto !important; background: #fff !important; box-shadow: none !important; padding: 0 !important; }
+      .print-hide-when-modal { display: none !important; }
+      .card-print { border: 1px solid #cbd5e1 !important; box-shadow: none !important; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 antialiased min-h-screen flex flex-col lg:flex-row">
+
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" class="fixed inset-0 bg-slate-900/60 z-40 hidden lg:hidden no-print" onclick="toggleSidebar(false)"></div>
+
+  <!-- Sidebar Navigation -->
+  <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-slate-900 text-slate-100 flex flex-col justify-between transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out shrink-0 no-print">
+    <div>
+      <!-- Brand -->
+      <div class="px-6 py-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+            <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3m9-9h-3M6 12H3m15.364 6.364l-2.121-2.121M8.757 8.757L6.636 6.636m12.728 0l-2.121 2.121M8.757 15.243l-2.121 2.121M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+            </svg>
+          </div>
+          <div>
+            <div class="font-extrabold text-lg tracking-tight text-white leading-tight">MetroFlow</div>
+            <div class="text-[11px] font-semibold text-cyan-400 uppercase tracking-wider">Parc &amp; EMT Pro</div>
+          </div>
+        </div>
+        <button class="lg:hidden text-slate-400 hover:text-white p-1" onclick="toggleSidebar(false)" aria-label="Fermer le menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <!-- Nav Links -->
+      <nav class="p-4 space-y-1.5">
+        <button onclick="switchTab('dashboard')" id="nav_dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-cyan-600 text-white shadow-md shadow-cyan-900/30">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          <span>Tableau de Bord</span>
+        </button>
+
+        <button onclick="switchTab('inventory')" id="nav_inventory" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/></svg>
+          <span>Parc &amp; Fiches de Vie</span>
+        </button>
+
+        <button onclick="switchTab('verification')" id="nav_verification" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Vérification &amp; EMT</span>
+        </button>
+
+        <button onclick="switchTab('opperet')" id="nav_opperet" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <span>Périodicité OPPERET</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Normative Footer Badge -->
+    <div class="p-4 m-4 rounded-xl bg-slate-800/80 border border-slate-700/80 text-xs text-slate-400 space-y-1.5">
+      <div class="font-bold text-slate-200 flex items-center gap-1.5">
+        <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+        Référentiels Actifs
+      </div>
+      <p class="leading-relaxed">ISO 10012 • ISO/IEC 17025 • IATF 16949 • ISO 14253-1 • ILAC-G8 • FD X 07-014</p>
+    </div>
+  </aside>
+
+  <!-- Main Workspace -->
+  <div id="mainAppWrapper" class="flex-1 flex flex-col min-w-0">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 no-print">
+      <div class="flex items-center gap-3">
+        <button class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" onclick="toggleSidebar(true)" aria-label="Ouvrir le menu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div>
+          <h1 id="pageTitle" class="text-lg font-extrabold text-slate-900 leading-tight">Tableau de Bord Métrologique (ISO 10012)</h1>
+          <p id="pageSubtitle" class="text-xs text-slate-500 font-medium">Pilotage de la conformité, des échéances et de la disponibilité du parc</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button onclick="exportCSV()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+          Export CSV
+        </button>
+        <button onclick="exportJSON()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+          Sauvegarde JSON
+        </button>
+        <label class="px-3 py-2 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center gap-1.5 cursor-pointer">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          Importer JSON
+          <input type="file" accept=".json" class="hidden" onchange="importJSON(event)" />
+        </label>
+        <button onclick="requestResetDemo()" class="px-3 py-2 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+          Réinitialiser Démo
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="p-4 sm:p-6 max-w-[1440px] w-full mx-auto space-y-6">
+
+      <!-- =================================================================== -->
+      <!-- MODULE 1: TABLEAU DE BORD (ISO 10012)                               -->
+      <!-- =================================================================== -->
+      <section id="view_dashboard" class="tab-view active space-y-6">
+        <!-- 5 KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Total Parc</div>
+            <div id="kpiTotal" class="text-3xl font-extrabold text-slate-900 mt-1">0</div>
+            <div class="text-xs text-slate-500 mt-1">Équipements référencés</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-emerald-200 shadow-sm bg-gradient-to-br from-white to-emerald-50/40">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700">Taux de Conformité</div>
+            <div id="kpiConformity" class="text-3xl font-extrabold text-emerald-600 mt-1">0%</div>
+            <div id="kpiConformitySub" class="text-xs text-emerald-700/80 mt-1">0 conformes</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-amber-200 shadow-sm bg-gradient-to-br from-white to-amber-50/40">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-700">Échéances &lt; 30 jours</div>
+            <div id="kpiWarning" class="text-3xl font-extrabold text-amber-600 mt-1">0</div>
+            <div class="text-xs text-amber-700/80 mt-1">À planifier rapidement</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-rose-200 shadow-sm bg-gradient-to-br from-white to-rose-50/40">
+            <div class="text-xs font-bold uppercase tracking-wider text-rose-700">Retard / Bloqués</div>
+            <div id="kpiOverdue" class="text-3xl font-extrabold text-rose-600 mt-1">0</div>
+            <div id="kpiOverdueSub" class="text-xs text-rose-700/80 mt-1">Expirés + Quarantaine</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-cyan-200 shadow-sm bg-gradient-to-br from-white to-cyan-50/40">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-700">Disponibilité Parc</div>
+            <div id="kpiAvailability" class="text-3xl font-extrabold text-cyan-700 mt-1">0%</div>
+            <div class="text-xs text-cyan-700/80 mt-1">Aptes à l'utilisation</div>
+          </div>
+        </div>
+
+        <!-- 2 Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 mb-1">Répartition par Statut</h2>
+            <p class="text-xs text-slate-500 mb-4">État métrologique instantané du parc</p>
+            <div class="relative h-64 w-full">
+              <canvas id="chartStatus"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm lg:col-span-2">
+            <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800 mb-1">Plan de Charge Étalonnages (12 prochains mois)</h2>
+            <p class="text-xs text-slate-500 mb-4">Nombre d'équipements à étalonner par mois</p>
+            <div class="relative h-64 w-full">
+              <canvas id="chartWorkload"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Urgent Actions Table -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Actions Urgentes (Expirés ou &lt; 30 jours)</h2>
+              <p class="text-xs text-slate-500">Équipements nécessitant une vérification immédiate ou un blocage ISO 10012</p>
+            </div>
+            <button onclick="switchTab('inventory')" class="text-xs font-bold text-cyan-700 hover:text-cyan-800">Voir tout le parc →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                  <th class="px-4 py-3 font-bold">Code ID</th>
+                  <th class="px-4 py-3 font-bold">Désignation</th>
+                  <th class="px-4 py-3 font-bold">Atelier</th>
+                  <th class="px-4 py-3 font-bold">Prochain Étalonnage</th>
+                  <th class="px-4 py-3 font-bold">Écart</th>
+                  <th class="px-4 py-3 font-bold">Statut</th>
+                  <th class="px-4 py-3 font-bold text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody id="urgentTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 2: PARC MÉTROLOGIQUE & FICHE DE VIE (CRUD)                   -->
+      <!-- =================================================================== -->
+      <section id="view_inventory" class="tab-view space-y-5">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
+            <div class="relative flex-1 min-w-[200px]">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input id="invSearch" type="text" oninput="renderInventory()" placeholder="Rechercher code, désignation, marque, série..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <select id="invFilterFamily" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-cyan-500">
+              <option value="ALL">Toutes les familles</option>
+              <option value="Dimensionnel">Dimensionnel</option>
+              <option value="Masse">Masse</option>
+              <option value="Couple">Couple</option>
+              <option value="Température">Température</option>
+              <option value="Pression">Pression</option>
+              <option value="État de surface">État de surface</option>
+              <option value="Dureté">Dureté</option>
+            </select>
+
+            <select id="invFilterStatus" onchange="renderInventory()" class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-medium text-slate-700 focus:bg-white focus:outline-none focus:border-cyan-500">
+              <option value="ALL">Tous les statuts</option>
+              <option value="CONFORME">Conforme</option>
+              <option value="ALERTE">Alerte &lt; 30j</option>
+              <option value="RETARD">En Retard</option>
+              <option value="QUARANTAINE">Quarantaine</option>
+            </select>
+          </div>
+
+          <button onclick="openEquipModal()" class="px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-sm flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+            Ajouter un Équipement
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-sm">
+              <thead>
+                <tr class="bg-slate-900 text-slate-100 text-xs uppercase tracking-wider">
+                  <th class="px-4 py-3.5 font-bold">Code ID</th>
+                  <th class="px-4 py-3.5 font-bold">Désignation &amp; Marque</th>
+                  <th class="px-4 py-3.5 font-bold">Famille</th>
+                  <th class="px-4 py-3.5 font-bold">Étendue &amp; Résol. (q)</th>
+                  <th class="px-4 py-3.5 font-bold">EMT (±)</th>
+                  <th class="px-4 py-3.5 font-bold">Dernier Étal.</th>
+                  <th class="px-4 py-3.5 font-bold">Prochain Étal.</th>
+                  <th class="px-4 py-3.5 font-bold">Statut</th>
+                  <th class="px-4 py-3.5 font-bold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="inventoryTableBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 3: VÉRIFICATION MÉTROLOGIQUE & CALCUL EMT (ISO 14253-1)      -->
+      <!-- =================================================================== -->
+      <section id="view_verification" class="tab-view space-y-6">
+        <!-- Print Header for Constat -->
+        <div class="hidden print:flex justify-between items-start border-b-2 border-slate-900 pb-3 mb-4">
+          <div>
+            <div class="text-lg font-extrabold text-slate-900">CONSTAT DE VÉRIFICATION MÉTROLOGIQUE</div>
+            <div class="text-xs font-semibold text-cyan-700">Conforme ISO 14253-1 / ILAC-G8 / ISO 10012 / IATF 16949</div>
+          </div>
+          <div class="text-right text-xs text-slate-600">
+            <div><strong>Date :</strong> <span id="printVerifDate"></span></div>
+            <div><strong>Opérateur :</strong> <span id="printVerifOp"></span></div>
+          </div>
+        </div>
+
+        <!-- Instrument Selection & Decision Rule -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm card-print space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">1. Sélection de l'Équipement &amp; Règle de Décision</h2>
+              <p class="text-xs text-slate-500">Pré-remplissage automatique depuis le parc ou saisie libre</p>
+            </div>
+            <div class="flex flex-wrap gap-2 no-print">
+              <button onclick="saveVerificationToHistory()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+                Enregistrer dans la Fiche de Vie
+              </button>
+              <button onclick="printConstat()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold shadow-sm transition">
+                Imprimer Constat
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Équipement du Parc</label>
+              <select id="verifEquipSelect" onchange="onSelectVerifEquip()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:bg-white focus:border-cyan-500 focus:outline-none"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Date de Vérification</label>
+              <input id="verifDate" type="date" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Métrologue / Opérateur</label>
+              <input id="verifOperator" type="text" value="K. Boudraa (Resp. Métrologie)" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">EMT (±)</label>
+              <input id="verifEmt" type="number" step="any" value="0.02" oninput="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono font-bold focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Résolution (q)</label>
+              <input id="verifRes" type="number" step="any" value="0.01" oninput="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Unité</label>
+              <input id="verifUnit" type="text" value="mm" oninput="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tolérance Process (IT)</label>
+              <input id="verifIT" type="number" step="any" value="0.20" oninput="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-mono focus:bg-white focus:border-cyan-500 focus:outline-none" />
+            </div>
+            <div class="col-span-2 md:col-span-1">
+              <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Règle de Décision</label>
+              <select id="verifRule" onchange="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-cyan-300 bg-cyan-50/50 text-xs font-bold text-slate-800 focus:outline-none">
+                <option value="ISO14253">ISO 14253-1 (Stricte w = U)</option>
+                <option value="ILACG8">ILAC-G8 (Simple |E| ≤ EMT)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- GUM Uncertainty Budget -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm card-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">2. Budget d'Incertitude Simplifié (GUM — k = 2, 95%)</h2>
+              <p class="text-xs text-slate-500">Calcul automatique de u<sub>c</sub> et U ou saisie directe de U</p>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer no-print">
+              <input id="gumDirectMode" type="checkbox" onchange="toggleGumMode()" class="rounded text-cyan-600" />
+              Saisir U (k=2) directement
+            </label>
+          </div>
+
+          <div id="gumAutoFields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-[11px] font-bold uppercase text-slate-500">U<sub>étalon</sub> (k=2)</label>
+              <input id="gumUetalon" type="number" step="any" value="0.002" oninput="recalcVerification()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-mono" />
+              <div id="gumUetalonOut" class="text-[11px] text-slate-500 mt-1">u = 0.00100</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-[11px] font-bold uppercase text-slate-500">Résolution q / (2√3)</label>
+              <div id="gumUresVal" class="mt-2 text-sm font-mono font-bold text-slate-800">0.00289</div>
+              <div class="text-[11px] text-slate-500 mt-1">Auto depuis q</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-[11px] font-bold uppercase text-slate-500">Répétabilité s (max)</label>
+              <input id="gumSrep" type="number" step="any" placeholder="Auto" oninput="recalcVerification()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-mono" />
+              <div id="gumSrepOut" class="text-[11px] text-slate-500 mt-1">Auto depuis mesures</div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <label class="block text-[11px] font-bold uppercase text-slate-500">u<sub>env / dérive</sub></label>
+              <input id="gumUenv" type="number" step="any" value="0.001" oninput="recalcVerification()" class="mt-1 w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-sm font-mono" />
+              <div class="text-[11px] text-slate-500 mt-1">Température / dérive</div>
+            </div>
+            <div class="p-3 rounded-xl bg-cyan-50 border border-cyan-200 flex flex-col justify-center">
+              <div class="text-[11px] font-bold uppercase text-cyan-800">Incertitude Élargie U (k=2)</div>
+              <div id="gumFinalU" class="text-xl font-extrabold font-mono text-cyan-700 mt-1">0.0064</div>
+              <div id="gumFinalUc" class="text-[11px] text-cyan-700/80">u<sub>c</sub> = 0.0032</div>
+            </div>
+          </div>
+
+          <div id="gumDirectField" class="hidden max-w-xs">
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Incertitude Élargie U (k=2) directe</label>
+            <input id="gumDirectU" type="number" step="any" value="0.005" oninput="recalcVerification()" class="w-full px-3 py-2 rounded-xl border border-cyan-300 bg-cyan-50/40 text-base font-mono font-bold" />
+          </div>
+        </div>
+
+        <!-- Measurement Points Table -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm card-print">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">3. Relevé des Points de Mesure</h2>
+              <p class="text-xs text-slate-500">Saisissez les valeurs étalons (V<sub>ref</sub>) et les 3 répétitions (M1, M2, M3)</p>
+            </div>
+            <button onclick="addVerifPoint()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold no-print">+ Ajouter un Point</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-center border-collapse text-xs sm:text-sm">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[11px] uppercase tracking-wider">
+                  <th class="px-2 py-2.5">Pt</th>
+                  <th class="px-2 py-2.5">Étalon (V<sub>ref</sub>)</th>
+                  <th class="px-2 py-2.5">Mesure 1</th>
+                  <th class="px-2 py-2.5">Mesure 2</th>
+                  <th class="px-2 py-2.5">Mesure 3</th>
+                  <th class="px-2 py-2.5">Moyenne</th>
+                  <th class="px-2 py-2.5">Écart-type (s)</th>
+                  <th class="px-2 py-2.5">Erreur (E)</th>
+                  <th class="px-2 py-2.5">|E| + U</th>
+                  <th class="px-2 py-2.5">Verdict</th>
+                  <th class="px-2 py-2.5 no-print">×</th>
+                </tr>
+              </thead>
+              <tbody id="verifPointsBody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Real-Time Capability Indicators + SVG Conformity Chart -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="space-y-4">
+            <div id="verifGlobalBanner" class="rounded-2xl p-5 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 card-print">
+              <div class="text-xs font-bold uppercase tracking-wider opacity-80">Verdict Global Équipement</div>
+              <div id="verifGlobalTitle" class="text-2xl font-extrabold mt-1">CONFORME</div>
+              <div id="verifGlobalDesc" class="text-xs mt-1.5 leading-relaxed">Tous les points respectent les exigences de la règle de décision sélectionnée.</div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3 card-print">
+              <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                <span class="text-xs font-bold text-slate-500 uppercase">Erreur Max |E|<sub>max</sub> / EMT</span>
+                <span id="capEmax" class="text-sm font-mono font-extrabold text-slate-900">—</span>
+              </div>
+              <div class="flex justify-between items-center border-b border-slate-100 pb-2">
+                <div>
+                  <div class="text-xs font-bold text-slate-500 uppercase">Ratio TUR (EMT / U)</div>
+                  <div class="text-[11px] text-slate-400">Cible : ≥ 4 (Vert), 3–4 (Orange), &lt;3 (Rouge)</div>
+                </div>
+                <span id="capTur" class="px-2.5 py-1 rounded-full text-xs font-extrabold">—</span>
+              </div>
+              <div class="flex justify-between items-center">
+                <div>
+                  <div class="text-xs font-bold text-slate-500 uppercase">Capabilité IT / (2·EMT)</div>
+                  <div class="text-[11px] text-slate-400">Règle IATF 16949 (4 à 10)</div>
+                </div>
+                <span id="capProcess" class="px-2.5 py-1 rounded-full text-xs font-extrabold">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- High Precision SVG Conformity Chart -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm lg:col-span-2 card-print">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <div>
+                <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Graphique de Conformité &amp; Bande de Garde</h2>
+                <p class="text-xs text-slate-500">Erreur E avec barres d'incertitude ±U, limites ±EMT (rouge) et bande de garde ±(EMT−U) (orange)</p>
+              </div>
+            </div>
+            <div class="w-full overflow-x-auto">
+              <svg id="verifSvgChart" viewBox="0 0 760 280" class="w-full min-w-[540px] h-auto"></svg>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================================================================== -->
+      <!-- MODULE 4: OPTIMISATION PÉRIODICITÉ — MÉTHODE OPPERET (FD X 07-014)  -->
+      <!-- =================================================================== -->
+      <section id="view_opperet" class="tab-view space-y-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="flex-1 min-w-[260px]">
+            <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Équipement à évaluer (Optionnel — pour appliquer la périodicité)</label>
+            <select id="oppEquipSelect" onchange="onSelectOppEquip()" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold focus:bg-white focus:border-cyan-500 focus:outline-none"></select>
+          </div>
+          <button onclick="applyOpperetToEquip()" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-sm font-bold shadow-sm transition">
+            Appliquer cette périodicité à l'équipement
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <!-- 8 Weighted Criteria Sliders -->
+          <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm lg:col-span-2 space-y-4">
+            <div class="border-b border-slate-100 pb-3">
+              <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-800">Critères d'Évaluation OPPERET (FD X 07-014)</h2>
+              <p class="text-xs text-slate-500">Notez chaque critère de 1 (Faible risque / contrainte) à 5 (Risque critique / sévère)</p>
+            </div>
+            <div id="opperetSlidersContainer" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Gauge & Audit Justification -->
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm text-center">
+              <div class="text-xs font-bold uppercase tracking-wider text-slate-500">Périodicité Recommandée</div>
+              <div class="my-3 flex justify-center">
+                <svg id="opperetGaugeSvg" viewBox="0 0 220 130" class="w-56 h-auto"></svg>
+              </div>
+              <div id="oppPeriodVal" class="text-3xl font-extrabold text-cyan-700">12 mois</div>
+              <div id="oppScoreVal" class="text-xs font-semibold text-slate-500 mt-1">Score pondéré : 2.85 / 5.00</div>
+            </div>
+
+            <div class="bg-slate-900 text-slate-100 rounded-2xl p-5 shadow-sm space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-cyan-400">Justification Prête pour Audit (ISO 10012 / IATF)</div>
+              <p id="oppAuditText" class="text-xs text-slate-300 leading-relaxed"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADD / EDIT EQUIPMENT                                           -->
+  <!-- ===================================================================== -->
+  <div id="equipModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 overflow-y-auto no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 id="equipModalTitle" class="text-base font-extrabold text-slate-900">Ajouter un Équipement</h3>
+        <button onclick="closeEquipModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+      </div>
+      <form id="equipForm" onsubmit="saveEquipForm(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+        <input type="hidden" id="fId" />
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Code ID *</label>
+          <input id="fCode" type="text" required placeholder="MET-DIM-003" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none" />
+        </div>
+        <div class="sm:col-span-2">
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Désignation *</label>
+          <input id="fDesignation" type="text" required placeholder="Pied à coulisse digital 0-150 mm" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Marque / Modèle *</label>
+          <input id="fBrand" type="text" required placeholder="Mitutoyo Absolute" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">N° de Série *</label>
+          <input id="fSerial" type="text" required placeholder="SN-884120" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Famille *</label>
+          <select id="fFamily" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none">
+            <option value="Dimensionnel">Dimensionnel</option>
+            <option value="Masse">Masse</option>
+            <option value="Couple">Couple</option>
+            <option value="Température">Température</option>
+            <option value="Pression">Pression</option>
+            <option value="État de surface">État de surface</option>
+            <option value="Dureté">Dureté</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Atelier / Affectation</label>
+          <input id="fLocation" type="text" placeholder="Labo Métrologie / Ligne L2" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-cyan-500 focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Étendue Min</label>
+          <input id="fRangeMin" type="number" step="any" value="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Étendue Max</label>
+          <input id="fRangeMax" type="number" step="any" value="150" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Unité *</label>
+          <input id="fUnit" type="text" required value="mm" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Résolution (q) *</label>
+          <input id="fRes" type="number" step="any" required value="0.01" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">EMT (±) *</label>
+          <input id="fEmt" type="number" step="any" required value="0.02" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Tolérance Process (IT)</label>
+          <input id="fIT" type="number" step="any" value="0.2" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 font-mono" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Périodicité (mois) *</label>
+          <input id="fPeriod" type="number" min="1" max="60" required value="12" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Dernier Étalonnage *</label>
+          <input id="fLastCal" type="date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Type d'Étalonnage</label>
+          <select id="fCalType" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+            <option value="Interne">Interne</option>
+            <option value="Externe accrédité">Externe accrédité (ISO 17025)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold uppercase text-slate-500 mb-1">État Administratif</label>
+          <select id="fManualStatus" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50">
+            <option value="Actif">Actif (En service)</option>
+            <option value="Quarantaine">Quarantaine / Bloqué</option>
+          </select>
+        </div>
+        <div class="sm:col-span-3 flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeEquipModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs">Annuler</button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-bold text-xs">Enregistrer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: FICHE DE VIE (PRINTABLE)                                       -->
+  <!-- ===================================================================== -->
+  <div id="lifeSheetModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="lifeSheetContent" class="bg-white rounded-2xl max-w-4xl w-full p-6 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex flex-wrap items-start justify-between gap-3 border-b-2 border-slate-900 pb-4 mb-4">
+        <div>
+          <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-700">FICHE DE VIE MÉTROLOGIQUE — ISO 10012 / ISO 17025</div>
+          <h3 id="lsTitle" class="text-xl font-extrabold text-slate-900 mt-0.5">—</h3>
+          <p id="lsSub" class="text-xs text-slate-500">—</p>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <button onclick="printLifeSheet()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Imprimer Fiche de Vie</button>
+          <button onclick="closeLifeSheet()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Fermer</button>
+        </div>
+      </div>
+
+      <div id="lsDetailsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 text-xs"></div>
+
+      <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">Historique des Vérifications &amp; Étalonnages</h4>
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 uppercase">
+              <th class="px-3 py-2">Date</th>
+              <th class="px-3 py-2">Opérateur</th>
+              <th class="px-3 py-2">Règle</th>
+              <th class="px-3 py-2">|E| max</th>
+              <th class="px-3 py-2">U (k=2)</th>
+              <th class="px-3 py-2">TUR</th>
+              <th class="px-3 py-2">Verdict</th>
+            </tr>
+          </thead>
+          <tbody id="lsHistoryBody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CUSTOM CONFIRMATION (NO window.confirm)                        -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Confirmation</h3>
+      <p id="confirmMessage" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Annuler</button>
+        <button id="confirmOkBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">Confirmer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 space-y-2 no-print"></div>
+
+  <script>
+    // =========================================================================
+    // 1. STATE & REALISTIC PRELOADED INDUSTRIAL DATASET (8 INSTRUMENTS)
+    // =========================================================================
+    const STORAGE_KEY = 'metroflow_parc_v1';
+    let instruments = [];
+    let charts = { status: null, workload: null };
+    let verifPoints = [];
+    let currentConfirmCallback = null;
+
+    // Helper to shift dates relative to today so demo statuses are always realistic
+    function offsetDateISO(daysFromToday) {
+      const d = new Date();
+      d.setDate(d.getDate() + daysFromToday);
+      return d.toISOString().split('T')[0];
+    }
+
+    function addMonthsISO(dateStr, months) {
+      const d = new Date(dateStr + 'T00:00:00');
+      if (isNaN(d.getTime())) return '';
+      d.setMonth(d.getMonth() + Number(months || 12));
+      return d.toISOString().split('T')[0];
+    }
+
+    function daysUntil(dateStr) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const target = new Date(dateStr + 'T00:00:00');
+      return Math.round((target - today) / (1000 * 60 * 60 * 24));
+    }
+
+    function getDefaultInstruments() {
+      return [
+        {
+          id: 'eq-1', code: 'MET-DIM-001', designation: 'Pied à coulisse digital 0-150 mm', brand: 'Mitutoyo Absolute 500-196',
+          serial: 'MT-882410', family: 'Dimensionnel', location: 'Atelier Usinage CNC',
+          rangeMin: 0, rangeMax: 150, unit: 'mm', resolution: 0.01, emt: 0.02, it: 0.20,
+          periodicity: 12, lastCalDate: offsetDateISO(-180), calType: 'Interne', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-180), operator: 'K. Boudraa', rule: 'ISO 14253-1', maxError: 0.008, U: 0.0045, tur: 4.44, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-2', code: 'MET-DIM-002', designation: 'Micromètre extérieur 0-25 mm', brand: 'Mitutoyo MDC-25PX',
+          serial: 'MT-990124', family: 'Dimensionnel', location: 'Contrôle Final Ligne L2',
+          rangeMin: 0, rangeMax: 25, unit: 'mm', resolution: 0.001, emt: 0.004, it: 0.04,
+          periodicity: 12, lastCalDate: offsetDateISO(-350), calType: 'Externe accrédité', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-350), operator: 'Labo COFRAC / SEMAC', rule: 'ISO 14253-1', maxError: 0.0015, U: 0.0008, tur: 5.00, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-3', code: 'MET-MAS-001', designation: 'Balance analytique 220 g', brand: 'Mettler Toledo XPR205',
+          serial: 'ML-440219', family: 'Masse', location: 'Laboratoire Chimie / LBE',
+          rangeMin: 0, rangeMax: 220, unit: 'g', resolution: 0.0001, emt: 0.001, it: 0.01,
+          periodicity: 12, lastCalDate: offsetDateISO(-90), calType: 'Externe accrédité', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-90), operator: 'MétroCalibrage', rule: 'ISO 14253-1', maxError: 0.0003, U: 0.0002, tur: 5.00, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-4', code: 'MET-CPL-001', designation: 'Clé dynamométrique 40-200 N·m', brand: 'Facom S.306-200D',
+          serial: 'FC-306771', family: 'Couple', location: 'Ligne Assemblage Moteur',
+          rangeMin: 40, rangeMax: 200, unit: 'N·m', resolution: 0.5, emt: 4.0, it: 30.0,
+          periodicity: 6, lastCalDate: offsetDateISO(-205), calType: 'Interne', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-205), operator: 'K. Boudraa', rule: 'ILAC-G8', maxError: 2.1, U: 0.9, tur: 4.44, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-5', code: 'MET-TMP-001', designation: 'Sonde PT100 Classe A (-50/+250°C)', brand: 'Testo 735-2',
+          serial: 'TS-735812', family: 'Température', location: 'Étuves & Incubateurs',
+          rangeMin: -50, rangeMax: 250, unit: '°C', resolution: 0.01, emt: 0.3, it: 2.0,
+          periodicity: 12, lastCalDate: offsetDateISO(-345), calType: 'Externe accrédité', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-345), operator: 'Labo Thermique', rule: 'ISO 14253-1', maxError: 0.11, U: 0.06, tur: 5.00, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-6', code: 'MET-PRS-001', designation: 'Manomètre étalon numérique 0-16 bar', brand: 'WIKA CPG1500',
+          serial: 'WK-150098', family: 'Pression', location: 'Banc d’Essai Étanchéité',
+          rangeMin: 0, rangeMax: 16, unit: 'bar', resolution: 0.001, emt: 0.05, it: 0.50,
+          periodicity: 12, lastCalDate: offsetDateISO(-120), calType: 'Externe accrédité', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-120), operator: 'WIKA Calibration', rule: 'ISO 14253-1', maxError: 0.014, U: 0.008, tur: 6.25, verdict: 'CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-7', code: 'MET-SUR-001', designation: 'Rugosimètre portable Ra/Rz', brand: 'Mitutoyo SJ-210',
+          serial: 'SJ-210443', family: 'État de surface', location: 'Salle Métrologie',
+          rangeMin: 0.05, rangeMax: 12.5, unit: 'µm', resolution: 0.001, emt: 0.08, it: 0.80,
+          periodicity: 12, lastCalDate: offsetDateISO(-260), calType: 'Externe accrédité', manualStatus: 'Quarantaine',
+          history: [
+            { date: offsetDateISO(-260), operator: 'K. Boudraa', rule: 'ISO 14253-1', maxError: 0.095, U: 0.015, tur: 5.33, verdict: 'NON-CONFORME' }
+          ]
+        },
+        {
+          id: 'eq-8', code: 'MET-DUR-001', designation: 'Duromètre Shore D numérique', brand: 'Bareiss HPE III',
+          serial: 'BR-88102', family: 'Dureté', location: 'Contrôle Réception Polymères',
+          rangeMin: 0, rangeMax: 100, unit: 'ShD', resolution: 0.1, emt: 1.5, it: 10.0,
+          periodicity: 12, lastCalDate: offsetDateISO(-60), calType: 'Interne', manualStatus: 'Actif',
+          history: [
+            { date: offsetDateISO(-60), operator: 'K. Boudraa', rule: 'ISO 14253-1', maxError: 0.5, U: 0.3, tur: 5.00, verdict: 'CONFORME' }
+          ]
+        }
+      ];
+    }
+
+    function getEquipStatus(eq) {
+      if (eq.manualStatus === 'Quarantaine') {
+        return { code: 'QUARANTAINE', label: 'Quarantaine', badge: 'bg-slate-200 text-slate-700 border border-slate-300', days: null };
+      }
+      const nextDate = addMonthsISO(eq.lastCalDate, eq.periodicity);
+      const diff = daysUntil(nextDate);
+      if (diff < 0) {
+        return { code: 'RETARD', label: 'En Retard', badge: 'bg-rose-100 text-rose-700 border border-rose-300', days: diff, nextDate };
+      }
+      if (diff <= 30) {
+        return { code: 'ALERTE', label: 'Alerte <30j', badge: 'bg-amber-100 text-amber-800 border border-amber-300', days: diff, nextDate };
+      }
+      return { code: 'CONFORME', label: 'Conforme', badge: 'bg-emerald-100 text-emerald-700 border border-emerald-300', days: diff, nextDate };
+    }
+
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        instruments = raw ? JSON.parse(raw) : getDefaultInstruments();
+      } catch (e) {
+        instruments = getDefaultInstruments();
+      }
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(instruments));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 2. UI NAVIGATION, TOASTS & CUSTOM CONFIRM MODAL
+    // =========================================================================
+    function toggleSidebar(open) {
+      const sb = document.getElementById('sidebar');
+      const bd = document.getElementById('sidebarBackdrop');
+      if (open) {
+        sb.classList.remove('-translate-x-full');
+        bd.classList.remove('hidden');
+      } else {
+        sb.classList.add('-translate-x-full');
+        bd.classList.add('hidden');
+      }
+    }
+
+    const TAB_META = {
+      dashboard: { title: 'Tableau de Bord Métrologique (ISO 10012)', sub: 'Pilotage de la conformité, des échéances et de la disponibilité du parc' },
+      inventory: { title: 'Parc Métrologique & Fiches de Vie', sub: 'Inventaire complet CRUD, filtres normatifs et traçabilité ISO/IEC 17025' },
+      verification: { title: 'Vérification Métrologique & Calcul EMT', sub: 'Règles de décision ISO 14253-1 / ILAC-G8, budget GUM et capabilité TUR' },
+      opperet: { title: 'Optimisation de Périodicité — Méthode OPPERET', sub: 'Évaluation multicritères pondérée selon la norme FD X 07-014' }
+    };
+
+    function switchTab(tabId) {
+      ['dashboard', 'inventory', 'verification', 'opperet'].forEach(id => {
+        document.getElementById('view_' + id).classList.toggle('active', id === tabId);
+        const btn = document.getElementById('nav_' + id);
+        if (id === tabId) {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all bg-cyan-600 text-white shadow-md shadow-cyan-900/30';
+        } else {
+          btn.className = 'nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-semibold transition-all text-slate-300 hover:bg-slate-800 hover:text-white';
+        }
+      });
+      document.getElementById('pageTitle').textContent = TAB_META[tabId].title;
+      document.getElementById('pageSubtitle').textContent = TAB_META[tabId].sub;
+      toggleSidebar(false);
+
+      if (tabId === 'dashboard') renderDashboard();
+      if (tabId === 'inventory') renderInventory();
+      if (tabId === 'verification') { populateVerifSelect(); recalcVerification(); }
+      if (tabId === 'opperet') { populateOppSelect(); recalcOpperet(); }
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2 transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => { el.remove(); }, 3400);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = message;
+      currentConfirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+      document.getElementById('confirmModal').classList.add('flex');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      document.getElementById('confirmModal').classList.remove('flex');
+      currentConfirmCallback = null;
+    }
+
+    document.getElementById('confirmOkBtn').addEventListener('click', () => {
+      if (typeof currentConfirmCallback === 'function') currentConfirmCallback();
+      closeConfirmModal();
+    });
+
+    // =========================================================================
+    // 3. MODULE 1: DASHBOARD (ISO 10012)
+    // =========================================================================
+    function renderDashboard() {
+      const total = instruments.length;
+      let conf = 0, warn = 0, overdue = 0, quar = 0;
+      const urgentList = [];
+
+      instruments.forEach(eq => {
+        const st = getEquipStatus(eq);
+        if (st.code === 'CONFORME') conf++;
+        else if (st.code === 'ALERTE') { warn++; urgentList.push({ eq, st }); }
+        else if (st.code === 'RETARD') { overdue++; urgentList.push({ eq, st }); }
+        else quar++;
+      });
+
+      const activeTotal = total - quar;
+      const confRate = total ? (((conf + warn) / total) * 100).toFixed(1) : '0.0';
+      const availRate = total ? (((conf + warn) / total) * 100).toFixed(1) : '0.0';
+
+      document.getElementById('kpiTotal').textContent = total;
+      document.getElementById('kpiConformity').textContent = confRate + '%';
+      document.getElementById('kpiConformitySub').textContent = `${conf + warn} / ${total} valides`;
+      document.getElementById('kpiWarning').textContent = warn;
+      document.getElementById('kpiOverdue').textContent = overdue + quar;
+      document.getElementById('kpiOverdueSub').textContent = `${overdue} expirés • ${quar} quarantaine`;
+      document.getElementById('kpiAvailability').textContent = availRate + '%';
+
+      // Urgent Table
+      urgentList.sort((a, b) => a.st.days - b.st.days);
+      const uBody = document.getElementById('urgentTableBody');
+      if (urgentList.length === 0) {
+        uBody.innerHTML = `<tr><td colspan="7" class="px-4 py-6 text-center text-slate-400 text-xs">Aucune échéance urgente dans les 30 prochains jours.</td></tr>`;
+      } else {
+        uBody.innerHTML = urgentList.map(({ eq, st }) => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-3 font-mono font-bold text-slate-800">${eq.code}</td>
+            <td class="px-4 py-3 font-medium text-slate-800">${eq.designation}</td>
+            <td class="px-4 py-3 text-slate-500 text-xs">${eq.location || '—'}</td>
+            <td class="px-4 py-3 font-mono text-xs">${st.nextDate}</td>
+            <td class="px-4 py-3 font-bold text-xs ${st.days < 0 ? 'text-rose-600' : 'text-amber-600'}">${st.days < 0 ? st.days + ' j' : '+' + st.days + ' j'}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${st.badge}">${st.label}</span></td>
+            <td class="px-4 py-3 text-right">
+              <button onclick="quickVerify('${eq.id}')" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold">Vérifier</button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // Charts
+      if (typeof Chart === 'undefined') return;
+      if (charts.status) charts.status.destroy();
+      if (charts.workload) charts.workload.destroy();
+
+      charts.status = new Chart(document.getElementById('chartStatus'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Conforme', 'Alerte <30j', 'En Retard', 'Quarantaine'],
+          datasets: [{
+            data: [conf, warn, overdue, quar],
+            backgroundColor: ['#059669', '#d97706', '#dc2626', '#64748b'],
+            borderWidth: 2, borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          cutout: '62%'
+        }
+      });
+
+      // Next 12 months workload
+      const monthLabels = [];
+      const monthKeys = [];
+      const monthCounts = [];
+      const now = new Date();
+      for (let i = 0; i < 12; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+        const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        monthKeys.push(key);
+        monthLabels.push(d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }));
+        monthCounts.push(0);
+      }
+      instruments.forEach(eq => {
+        if (eq.manualStatus === 'Quarantaine') return;
+        const nextDate = addMonthsISO(eq.lastCalDate, eq.periodicity);
+        const mKey = nextDate.slice(0, 7);
+        const idx = monthKeys.indexOf(mKey);
+        if (idx !== -1) monthCounts[idx]++;
+      });
+
+      charts.workload = new Chart(document.getElementById('chartWorkload'), {
+        type: 'bar',
+        data: {
+          labels: monthLabels,
+          datasets: [{
+            label: 'Étalonnages prévus',
+            data: monthCounts,
+            backgroundColor: '#0284c7',
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+    }
+
+    function quickVerify(id) {
+      switchTab('verification');
+      document.getElementById('verifEquipSelect').value = id;
+      onSelectVerifEquip();
+    }
+
+    // =========================================================================
+    // 4. MODULE 2: INVENTORY CRUD & FICHE DE VIE
+    // =========================================================================
+    function renderInventory() {
+      const q = (document.getElementById('invSearch').value || '').toLowerCase();
+      const fam = document.getElementById('invFilterFamily').value;
+      const stFlt = document.getElementById('invFilterStatus').value;
+
+      const filtered = instruments.filter(eq => {
+        const st = getEquipStatus(eq);
+        if (fam !== 'ALL' && eq.family !== fam) return false;
+        if (stFlt !== 'ALL' && st.code !== stFlt) return false;
+        if (q) {
+          const hay = `${eq.code} ${eq.designation} ${eq.brand} ${eq.serial} ${eq.location}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tbody = document.getElementById('inventoryTableBody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">Aucun équipement ne correspond aux critères.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(eq => {
+        const st = getEquipStatus(eq);
+        const nextDate = addMonthsISO(eq.lastCalDate, eq.periodicity);
+        return `
+          <tr class="hover:bg-slate-50 transition-colors">
+            <td class="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">${eq.code}</td>
+            <td class="px-4 py-3">
+              <div class="font-bold text-slate-800">${eq.designation}</div>
+              <div class="text-xs text-slate-500">${eq.brand} • S/N: ${eq.serial}</div>
+            </td>
+            <td class="px-4 py-3 text-xs font-semibold text-slate-600">${eq.family}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-700">${eq.rangeMin}–${eq.rangeMax} ${eq.unit}<br/><span class="text-slate-400">q = ${eq.resolution} ${eq.unit}</span></td>
+            <td class="px-4 py-3 font-mono font-bold text-xs text-cyan-700">±${eq.emt} ${eq.unit}</td>
+            <td class="px-4 py-3 font-mono text-xs text-slate-600">${eq.lastCalDate}</td>
+            <td class="px-4 py-3 font-mono text-xs font-semibold text-slate-800">${nextDate}</td>
+            <td class="px-4 py-3"><span class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${st.badge}">${st.label}</span></td>
+            <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
+              <button onclick="openLifeSheet('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">Fiche</button>
+              <button onclick="quickVerify('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-cyan-50 hover:bg-cyan-100 text-cyan-700 text-xs font-bold">Vérifier</button>
+              <button onclick="openEquipModal('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-bold">Modif.</button>
+              <button onclick="requestDeleteEquip('${eq.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold">Suppr.</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openEquipModal(id = null) {
+      document.getElementById('equipForm').reset();
+      if (id) {
+        const eq = instruments.find(x => x.id === id);
+        if (!eq) return;
+        document.getElementById('equipModalTitle').textContent = `Modifier ${eq.code}`;
+        document.getElementById('fId').value = eq.id;
+        document.getElementById('fCode').value = eq.code;
+        document.getElementById('fDesignation').value = eq.designation;
+        document.getElementById('fBrand').value = eq.brand;
+        document.getElementById('fSerial').value = eq.serial;
+        document.getElementById('fFamily').value = eq.family;
+        document.getElementById('fLocation').value = eq.location || '';
+        document.getElementById('fRangeMin').value = eq.rangeMin;
+        document.getElementById('fRangeMax').value = eq.rangeMax;
+        document.getElementById('fUnit').value = eq.unit;
+        document.getElementById('fRes').value = eq.resolution;
+        document.getElementById('fEmt').value = eq.emt;
+        document.getElementById('fIT').value = eq.it || '';
+        document.getElementById('fPeriod').value = eq.periodicity;
+        document.getElementById('fLastCal').value = eq.lastCalDate;
+        document.getElementById('fCalType').value = eq.calType;
+        document.getElementById('fManualStatus').value = eq.manualStatus;
+      } else {
+        document.getElementById('equipModalTitle').textContent = 'Ajouter un Équipement';
+        document.getElementById('fId').value = '';
+        document.getElementById('fLastCal').value = new Date().toISOString().split('T')[0];
+      }
+      document.getElementById('equipModal').classList.remove('hidden');
+      document.getElementById('equipModal').classList.add('flex');
+    }
+
+    function closeEquipModal() {
+      document.getElementById('equipModal').classList.add('hidden');
+      document.getElementById('equipModal').classList.remove('flex');
+    }
+
+    function saveEquipForm(e) {
+      e.preventDefault();
+      const id = document.getElementById('fId').value;
+      const payload = {
+        id: id || ('eq-' + Date.now()),
+        code: document.getElementById('fCode').value.trim(),
+        designation: document.getElementById('fDesignation').value.trim(),
+        brand: document.getElementById('fBrand').value.trim(),
+        serial: document.getElementById('fSerial').value.trim(),
+        family: document.getElementById('fFamily').value,
+        location: document.getElementById('fLocation').value.trim(),
+        rangeMin: parseFloat(document.getElementById('fRangeMin').value) || 0,
+        rangeMax: parseFloat(document.getElementById('fRangeMax').value) || 0,
+        unit: document.getElementById('fUnit').value.trim() || 'mm',
+        resolution: parseFloat(document.getElementById('fRes').value) || 0.01,
+        emt: parseFloat(document.getElementById('fEmt').value) || 0.02,
+        it: parseFloat(document.getElementById('fIT').value) || 0,
+        periodicity: parseInt(document.getElementById('fPeriod').value, 10) || 12,
+        lastCalDate: document.getElementById('fLastCal').value,
+        calType: document.getElementById('fCalType').value,
+        manualStatus: document.getElementById('fManualStatus').value
+      };
+
+      if (id) {
+        const idx = instruments.findIndex(x => x.id === id);
+        if (idx !== -1) {
+          payload.history = instruments[idx].history || [];
+          instruments[idx] = payload;
+        }
+        showToast(`Équipement ${payload.code} mis à jour.`, 'success');
+      } else {
+        payload.history = [];
+        instruments.push(payload);
+        showToast(`Équipement ${payload.code} ajouté au parc.`, 'success');
+      }
+      saveData();
+      closeEquipModal();
+      renderInventory();
+      renderDashboard();
+    }
+
+    function requestDeleteEquip(id) {
+      const eq = instruments.find(x => x.id === id);
+      if (!eq) return;
+      openConfirmModal(
+        'Supprimer cet équipement ?',
+        `Voulez-vous vraiment supprimer ${eq.code} (${eq.designation}) ainsi que son historique ?`,
+        () => {
+          instruments = instruments.filter(x => x.id !== id);
+          saveData();
+          renderInventory();
+          renderDashboard();
+          showToast(`Équipement ${eq.code} supprimé.`, 'info');
+        }
+      );
+    }
+
+    function openLifeSheet(id) {
+      const eq = instruments.find(x => x.id === id);
+      if (!eq) return;
+      const st = getEquipStatus(eq);
+      const nextDate = addMonthsISO(eq.lastCalDate, eq.periodicity);
+
+      document.getElementById('lsTitle').textContent = `${eq.code} — ${eq.designation}`;
+      document.getElementById('lsSub').textContent = `${eq.brand} • N° Série : ${eq.serial} • Affectation : ${eq.location || '—'}`;
+
+      document.getElementById('lsDetailsGrid').innerHTML = `
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-bold uppercase text-[10px]">Famille</div><div class="font-bold text-slate-800 mt-0.5">${eq.family}</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-bold uppercase text-[10px]">Étendue / Résol.</div><div class="font-mono font-bold text-slate-800 mt-0.5">${eq.rangeMin}–${eq.rangeMax} ${eq.unit} (q=${eq.resolution})</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-bold uppercase text-[10px]">EMT / IT Process</div><div class="font-mono font-bold text-cyan-700 mt-0.5">±${eq.emt} ${eq.unit} / IT=${eq.it || '—'}</div></div>
+        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200"><div class="text-slate-400 font-bold uppercase text-[10px]">Périodicité / Échéance</div><div class="font-bold text-slate-800 mt-0.5">${eq.periodicity} mois (${nextDate})</div></div>
+      `;
+
+      const hBody = document.getElementById('lsHistoryBody');
+      const hist = eq.history || [];
+      if (hist.length === 0) {
+        hBody.innerHTML = `<tr><td colspan="7" class="px-3 py-5 text-center text-slate-400">Aucune vérification enregistrée pour le moment.</td></tr>`;
+      } else {
+        hBody.innerHTML = hist.slice().reverse().map(h => {
+          const vBadge = h.verdict === 'CONFORME' ? 'bg-emerald-100 text-emerald-700' : (h.verdict === 'ZONE DE DOUTE' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700');
+          return `
+            <tr>
+              <td class="px-3 py-2 font-mono">${h.date}</td>
+              <td class="px-3 py-2">${h.operator || '—'}</td>
+              <td class="px-3 py-2">${h.rule}</td>
+              <td class="px-3 py-2 font-mono font-bold">${Number(h.maxError).toFixed(4)} ${eq.unit}</td>
+              <td class="px-3 py-2 font-mono">${Number(h.U).toFixed(4)} ${eq.unit}</td>
+              <td class="px-3 py-2 font-mono">${Number(h.tur).toFixed(2)}</td>
+              <td class="px-3 py-2"><span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${vBadge}">${h.verdict}</span></td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('lifeSheetModal').classList.remove('hidden');
+      document.getElementById('lifeSheetModal').classList.add('flex');
+    }
+
+    function closeLifeSheet() {
+      document.getElementById('lifeSheetModal').classList.add('hidden');
+      document.getElementById('lifeSheetModal').classList.remove('flex');
+    }
+
+    function printLifeSheet() {
+      document.getElementById('mainAppWrapper').classList.add('print-hide-when-modal');
+      document.getElementById('lifeSheetModal').classList.add('print-only-active');
+      window.print();
+      setTimeout(() => {
+        document.getElementById('mainAppWrapper').classList.remove('print-hide-when-modal');
+        document.getElementById('lifeSheetModal').classList.remove('print-only-active');
+      }, 300);
+    }
+
+    // =========================================================================
+    // 5. MODULE 3: VÉRIFICATION MÉTROLOGIQUE & CALCUL EMT (ISO 14253-1 / GUM)
+    // =========================================================================
+    function populateVerifSelect() {
+      const sel = document.getElementById('verifEquipSelect');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="FREE">— Saisie libre (Hors parc) —</option>` +
+        instruments.map(eq => `<option value="${eq.id}">${eq.code} — ${eq.designation} (±${eq.emt} ${eq.unit})</option>`).join('');
+      if (prev && (prev === 'FREE' || instruments.some(x => x.id === prev))) {
+        sel.value = prev;
+      } else if (instruments.length > 0) {
+        sel.value = instruments[0].id;
+        onSelectVerifEquip();
+      }
+    }
+
+    function onSelectVerifEquip() {
+      const id = document.getElementById('verifEquipSelect').value;
+      if (id === 'FREE') return;
+      const eq = instruments.find(x => x.id === id);
+      if (!eq) return;
+
+      document.getElementById('verifEmt').value = eq.emt;
+      document.getElementById('verifRes').value = eq.resolution;
+      document.getElementById('verifUnit').value = eq.unit;
+      document.getElementById('verifIT').value = eq.it || (eq.emt * 10);
+      document.getElementById('gumUetalon').value = +(eq.emt * 0.1).toPrecision(2);
+      document.getElementById('gumUenv').value = +(eq.emt * 0.05).toPrecision(2);
+
+      // Generate 5 realistic calibration points across range
+      const span = (eq.rangeMax - eq.rangeMin) || 100;
+      verifPoints = [0.1, 0.3, 0.5, 0.75, 0.95].map((f, i) => {
+        const ref = +(eq.rangeMin + span * f).toFixed(4);
+        const drift = (i % 2 === 0 ? 0.25 : -0.3) * eq.emt;
+        const m1 = +(ref + drift).toFixed(4);
+        const m2 = +(ref + drift + eq.resolution * 0.5).toFixed(4);
+        const m3 = +(ref + drift - eq.resolution * 0.5).toFixed(4);
+        return { ref, m1, m2, m3 };
+      });
+      renderVerifPoints();
+      recalcVerification();
+    }
+
+    function toggleGumMode() {
+      const direct = document.getElementById('gumDirectMode').checked;
+      document.getElementById('gumAutoFields').classList.toggle('hidden', direct);
+      document.getElementById('gumDirectField').classList.toggle('hidden', !direct);
+      recalcVerification();
+    }
+
+    function addVerifPoint() {
+      const last = verifPoints[verifPoints.length - 1] || { ref: 0, m1: 0, m2: 0, m3: 0 };
+      verifPoints.push({ ref: +(last.ref + 10).toFixed(4), m1: +(last.ref + 10).toFixed(4), m2: +(last.ref + 10).toFixed(4), m3: +(last.ref + 10).toFixed(4) });
+      renderVerifPoints();
+      recalcVerification();
+    }
+
+    function removeVerifPoint(idx) {
+      if (verifPoints.length <= 1) return;
+      verifPoints.splice(idx, 1);
+      renderVerifPoints();
+      recalcVerification();
+    }
+
+    function updateVerifPoint(idx, key, val) {
+      const num = parseFloat(val);
+      if (!isNaN(num)) {
+        verifPoints[idx][key] = num;
+        recalcVerification();
+      }
+    }
+
+    function renderVerifPoints() {
+      const tbody = document.getElementById('verifPointsBody');
+      tbody.innerHTML = verifPoints.map((pt, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-2 py-2 font-bold text-slate-500">P${idx + 1}</td>
+          <td class="px-1.5 py-1.5"><input type="number" step="any" value="${pt.ref}" oninput="updateVerifPoint(${idx},'ref',this.value)" class="w-20 sm:w-24 px-2 py-1 rounded-lg border border-slate-200 text-center font-mono text-xs" /></td>
+          <td class="px-1.5 py-1.5"><input type="number" step="any" value="${pt.m1}" oninput="updateVerifPoint(${idx},'m1',this.value)" class="w-20 sm:w-24 px-2 py-1 rounded-lg border border-slate-200 text-center font-mono text-xs" /></td>
+          <td class="px-1.5 py-1.5"><input type="number" step="any" value="${pt.m2}" oninput="updateVerifPoint(${idx},'m2',this.value)" class="w-20 sm:w-24 px-2 py-1 rounded-lg border border-slate-200 text-center font-mono text-xs" /></td>
+          <td class="px-1.5 py-1.5"><input type="number" step="any" value="${pt.m3}" oninput="updateVerifPoint(${idx},'m3',this.value)" class="w-20 sm:w-24 px-2 py-1 rounded-lg border border-slate-200 text-center font-mono text-xs" /></td>
+          <td id="ptMean_${idx}" class="px-2 py-2 font-mono text-xs font-semibold text-slate-700">—</td>
+          <td id="ptStd_${idx}" class="px-2 py-2 font-mono text-xs text-slate-500">—</td>
+          <td id="ptErr_${idx}" class="px-2 py-2 font-mono text-xs font-bold">—</td>
+          <td id="ptErrU_${idx}" class="px-2 py-2 font-mono text-xs">—</td>
+          <td id="ptVerd_${idx}" class="px-2 py-2">—</td>
+          <td class="px-2 py-2 no-print"><button onclick="removeVerifPoint(${idx})" class="text-slate-400 hover:text-rose-600 font-bold">×</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function recalcVerification() {
+      const emt = Math.abs(parseFloat(document.getElementById('verifEmt').value) || 0.0001);
+      const q = Math.abs(parseFloat(document.getElementById('verifRes').value) || 0);
+      const unit = document.getElementById('verifUnit').value || '';
+      const it = Math.abs(parseFloat(document.getElementById('verifIT').value) || 0);
+      const rule = document.getElementById('verifRule').value;
+
+      // Compute point means & std devs first to get max repeatability s
+      let maxStd = 0;
+      const computed = verifPoints.map(pt => {
+        const mean = (pt.m1 + pt.m2 + pt.m3) / 3;
+        const variance = (Math.pow(pt.m1 - mean, 2) + Math.pow(pt.m2 - mean, 2) + Math.pow(pt.m3 - mean, 2)) / 2;
+        const std = Math.sqrt(variance);
+        if (std > maxStd) maxStd = std;
+        const err = mean - pt.ref;
+        return { ...pt, mean, std, err };
+      });
+
+      // GUM Uncertainty U (k=2)
+      let U = 0;
+      if (document.getElementById('gumDirectMode').checked) {
+        U = Math.abs(parseFloat(document.getElementById('gumDirectU').value) || 0);
+      } else {
+        const uEtalon = Math.abs(parseFloat(document.getElementById('gumUetalon').value) || 0) / 2;
+        const uRes = q / (2 * Math.sqrt(3));
+        const manualS = document.getElementById('gumSrep').value;
+        const uRep = manualS !== '' ? Math.abs(parseFloat(manualS) || 0) : maxStd;
+        const uEnv = Math.abs(parseFloat(document.getElementById('gumUenv').value) || 0);
+        const uc = Math.sqrt(uEtalon * uEtalon + uRes * uRes + uRep * uRep + uEnv * uEnv);
+        U = 2 * uc;
+
+        document.getElementById('gumUetalonOut').textContent = `u = ${uEtalon.toFixed(5)}`;
+        document.getElementById('gumUresVal').textContent = uRes.toFixed(5);
+        document.getElementById('gumSrepOut').textContent = manualS !== '' ? `Manuel : ${uRep.toFixed(5)}` : `Auto : ${maxStd.toFixed(5)}`;
+        document.getElementById('gumFinalU').textContent = `${U.toFixed(5)} ${unit}`;
+        document.getElementById('gumFinalUc').innerHTML = `u<sub>c</sub> = ${uc.toFixed(5)} ${unit}`;
+      }
+
+      // Evaluate each point
+      let maxAbsE = 0;
+      let hasNok = false;
+      let hasDoubt = false;
+
+      computed.forEach((pt, idx) => {
+        const absE = Math.abs(pt.err);
+        if (absE > maxAbsE) maxAbsE = absE;
+        let verdict = 'CONFORME';
+        let badge = 'bg-emerald-100 text-emerald-700';
+
+        if (rule === 'ISO14253') {
+          if (absE + U <= emt) { verdict = 'CONFORME'; badge = 'bg-emerald-100 text-emerald-700'; }
+          else if (absE - U >= emt) { verdict = 'NON-CONFORME'; badge = 'bg-rose-100 text-rose-700'; hasNok = true; }
+          else { verdict = 'ZONE DE DOUTE'; badge = 'bg-amber-100 text-amber-800'; hasDoubt = true; }
+        } else {
+          if (absE <= emt) { verdict = 'CONFORME'; badge = 'bg-emerald-100 text-emerald-700'; }
+          else { verdict = 'NON-CONFORME'; badge = 'bg-rose-100 text-rose-700'; hasNok = true; }
+        }
+
+        const elMean = document.getElementById(`ptMean_${idx}`);
+        if (elMean) {
+          elMean.textContent = pt.mean.toFixed(4);
+          document.getElementById(`ptStd_${idx}`).textContent = pt.std.toFixed(4);
+          document.getElementById(`ptErr_${idx}`).textContent = (pt.err >= 0 ? '+' : '') + pt.err.toFixed(4);
+          document.getElementById(`ptErrU_${idx}`).textContent = (absE + U).toFixed(4);
+          document.getElementById(`ptVerd_${idx}`).innerHTML = `<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${badge}">${verdict}</span>`;
+        }
+      });
+
+      // Global Verdict & Capabilities
+      const tur = U > 0 ? emt / U : 99;
+      const capRatio = emt > 0 && it > 0 ? it / (2 * emt) : 0;
+
+      let globalVerdict = 'CONFORME';
+      const banner = document.getElementById('verifGlobalBanner');
+      if (hasNok) {
+        globalVerdict = 'NON-CONFORME';
+        banner.className = 'rounded-2xl p-5 border-2 bg-rose-50 border-rose-300 text-rose-900 card-print';
+        document.getElementById('verifGlobalDesc').textContent = 'Au moins un point dépasse la tolérance EMT. Mise en quarantaine et analyse d’impact requises (ISO 10012).';
+      } else if (hasDoubt) {
+        globalVerdict = 'ZONE DE DOUTE';
+        banner.className = 'rounded-2xl p-5 border-2 bg-amber-50 border-amber-300 text-amber-900 card-print';
+        document.getElementById('verifGlobalDesc').textContent = 'Erreur dans la bande de garde ±(EMT − U) selon ISO 14253-1. Conformité non prouvée au risque α = 5%.';
+      } else {
+        globalVerdict = 'CONFORME';
+        banner.className = 'rounded-2xl p-5 border-2 bg-emerald-50 border-emerald-300 text-emerald-900 card-print';
+        const turWarn = (rule === 'ILACG8' && tur < 4) ? ' Attention : TUR < 4 en acceptation simple (risque client accru).' : '';
+        document.getElementById('verifGlobalDesc').textContent = `Tous les points respectent la règle ${rule === 'ISO14253' ? 'ISO 14253-1 (w = U)' : 'ILAC-G8 (|E| ≤ EMT)'}.${turWarn}`;
+      }
+      document.getElementById('verifGlobalTitle').textContent = globalVerdict;
+
+      document.getElementById('capEmax').textContent = `${maxAbsE.toFixed(4)} / ±${emt} ${unit}`;
+
+      const turEl = document.getElementById('capTur');
+      turEl.textContent = tur >= 99 ? '∞' : tur.toFixed(2);
+      turEl.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold ' + (tur >= 4 ? 'bg-emerald-100 text-emerald-700' : (tur >= 3 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'));
+
+      const capEl = document.getElementById('capProcess');
+      capEl.textContent = capRatio > 0 ? capRatio.toFixed(1) + ' (1/' + capRatio.toFixed(1) + ')' : 'N/A';
+      capEl.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold ' + (capRatio >= 4 ? 'bg-emerald-100 text-emerald-700' : (capRatio >= 2 ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-700'));
+
+      // Store latest result for saving
+      window._lastVerifResult = { maxError: maxAbsE, U, tur, verdict: globalVerdict, rule: rule === 'ISO14253' ? 'ISO 14253-1' : 'ILAC-G8' };
+
+      renderVerifSvgChart(computed, emt, U, unit);
+    }
+
+    function renderVerifSvgChart(points, emt, U, unit) {
+      const svg = document.getElementById('verifSvgChart');
+      const W = 760, H = 280;
+      const padL = 62, padR = 30, padT = 24, padB = 38;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Dynamic Y scale covering at least ±1.35 * EMT and all E ± U
+      let yMax = emt * 1.35;
+      points.forEach(p => {
+        const bound = Math.abs(p.err) + U;
+        if (bound * 1.15 > yMax) yMax = bound * 1.15;
+      });
+      if (yMax <= 0) yMax = 1;
+
+      const yToPx = (val) => padT + plotH / 2 - (val / yMax) * (plotH / 2);
+      const zeroY = yToPx(0);
+      const emtPosY = yToPx(emt);
+      const emtNegY = yToPx(-emt);
+      const guardVal = Math.max(0, emt - U);
+      const gPosY = yToPx(guardVal);
+      const gNegY = yToPx(-guardVal);
+
+      let out = `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff" rx="10"/>`;
+      // Guard band shaded zones
+      if (U > 0 && emt > U) {
+        out += `<rect x="${padL}" y="${emtPosY}" width="${plotW}" height="${gPosY - emtPosY}" fill="#fef3c7" opacity="0.6"/>`;
+        out += `<rect x="${padL}" y="${gNegY}" width="${plotW}" height="${emtNegY - gNegY}" fill="#fef3c7" opacity="0.6"/>`;
+      }
+      // Axes & Zero line
+      out += `<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${H - padB}" stroke="#94a3b8" stroke-width="1"/>`;
+      out += `<line x1="${padL}" y1="${zeroY}" x2="${W - padR}" y2="${zeroY}" stroke="#64748b" stroke-width="1.2"/>`;
+
+      // ±EMT Red Dashed Lines
+      out += `<line x1="${padL}" y1="${emtPosY}" x2="${W - padR}" y2="${emtPosY}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4"/>`;
+      out += `<line x1="${padL}" y1="${emtNegY}" x2="${W - padR}" y2="${emtNegY}" stroke="#dc2626" stroke-width="1.8" stroke-dasharray="6,4"/>`;
+      out += `<text x="${padL - 6}" y="${emtPosY + 4}" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">+EMT</text>`;
+      out += `<text x="${padL - 6}" y="${emtNegY + 4}" text-anchor="end" font-size="10" font-weight="700" fill="#dc2626">-EMT</text>`;
+      out += `<text x="${padL - 6}" y="${zeroY + 4}" text-anchor="end" font-size="10" fill="#64748b">0</text>`;
+
+      // Guard band orange dashed lines
+      if (U > 0 && emt > U) {
+        out += `<line x1="${padL}" y1="${gPosY}" x2="${W - padR}" y2="${gPosY}" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+        out += `<line x1="${padL}" y1="${gNegY}" x2="${W - padR}" y2="${gNegY}" stroke="#d97706" stroke-width="1.2" stroke-dasharray="3,3"/>`;
+      }
+
+      // Plot Points & Error Bars ±U
+      const stepX = plotW / (points.length + 1);
+      points.forEach((pt, i) => {
+        const cx = padL + stepX * (i + 1);
+        const cy = yToPx(pt.err);
+        const topY = yToPx(pt.err + U);
+        const botY = yToPx(pt.err - U);
+        const absE = Math.abs(pt.err);
+        const color = (absE + U <= emt) ? '#059669' : ((absE - U >= emt) ? '#dc2626' : '#d97706');
+
+        // Error bar
+        out += `<line x1="${cx}" y1="${topY}" x2="${cx}" y2="${botY}" stroke="${color}" stroke-width="2.2"/>`;
+        out += `<line x1="${cx - 6}" y1="${topY}" x2="${cx + 6}" y2="${topY}" stroke="${color}" stroke-width="2"/>`;
+        out += `<line x1="${cx - 6}" y1="${botY}" x2="${cx + 6}" y2="${botY}" stroke="${color}" stroke-width="2"/>`;
+        // Center dot
+        out += `<circle cx="${cx}" cy="${cy}" r="5" fill="${color}" stroke="#fff" stroke-width="1.5"/>`;
+        // X-axis label
+        out += `<text x="${cx}" y="${H - 16}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#334155">P${i + 1} (${pt.ref})</text>`;
+      });
+
+      svg.innerHTML = out;
+    }
+
+    function saveVerificationToHistory() {
+      const id = document.getElementById('verifEquipSelect').value;
+      if (id === 'FREE') {
+        showToast('Sélectionnez un équipement du parc pour enregistrer dans sa fiche de vie.', 'error');
+        return;
+      }
+      const eq = instruments.find(x => x.id === id);
+      if (!eq || !window._lastVerifResult) return;
+
+      const date = document.getElementById('verifDate').value || new Date().toISOString().split('T')[0];
+      const operator = document.getElementById('verifOperator').value.trim() || 'Métrologue';
+      const res = window._lastVerifResult;
+
+      eq.history = eq.history || [];
+      eq.history.push({ date, operator, rule: res.rule, maxError: res.maxError, U: res.U, tur: res.tur, verdict: res.verdict });
+      eq.lastCalDate = date;
+      eq.manualStatus = res.verdict === 'NON-CONFORME' ? 'Quarantaine' : 'Actif';
+
+      saveData();
+      showToast(`Vérification enregistrée pour ${eq.code} (${res.verdict}).`, res.verdict === 'CONFORME' ? 'success' : 'error');
+    }
+
+    function printConstat() {
+      document.getElementById('printVerifDate').textContent = document.getElementById('verifDate').value;
+      document.getElementById('printVerifOp').textContent = document.getElementById('verifOperator').value;
+      window.print();
+    }
+
+    // =========================================================================
+    // 6. MODULE 4: OPTIMISATION PÉRIODICITÉ — OPPERET (FD X 07-014)
+    // =========================================================================
+    const OPPERET_CRITERIA = [
+      { id: 'c1', label: 'Criticité sur le produit / processus', weight: 3.0, val: 3 },
+      { id: 'c2', label: 'Fréquence d’utilisation', weight: 2.0, val: 3 },
+      { id: 'c3', label: 'Conditions environnementales (T°, poussière, chocs)', weight: 2.0, val: 2 },
+      { id: 'c4', label: 'Dérive constatée (historique étalonnages)', weight: 3.0, val: 2 },
+      { id: 'c5', label: 'Risque de dégradation / manutention', weight: 2.0, val: 2 },
+      { id: 'c6', label: 'Complexité / sensibilité de l’instrument', weight: 1.5, val: 3 },
+      { id: 'c7', label: 'Exigences clients / réglementaires (IATF / ISO)', weight: 2.5, val: 4 },
+      { id: 'c8', label: 'Coût d’une non-conformité / rappel', weight: 2.0, val: 3 }
+    ];
+
+    function initOpperetSliders() {
+      const container = document.getElementById('opperetSlidersContainer');
+      container.innerHTML = OPPERET_CRITERIA.map((c, idx) => `
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <div class="flex justify-between items-start gap-2">
+            <label for="opp_${c.id}" class="text-xs font-bold text-slate-800 leading-snug">${idx + 1}. ${c.label}</label>
+            <span class="px-2 py-0.5 rounded-md bg-cyan-100 text-cyan-800 font-mono text-[11px] font-extrabold shrink-0">Poids ${c.weight}</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="opp_${c.id}" type="range" min="1" max="5" step="1" value="${c.val}" oninput="recalcOpperet()" class="w-full" />
+            <span id="oppVal_${c.id}" class="w-6 text-center font-mono font-extrabold text-sm text-cyan-700">${c.val}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function populateOppSelect() {
+      const sel = document.getElementById('oppEquipSelect');
+      const prev = sel.value;
+      sel.innerHTML = `<option value="">— Évaluation générique (aucun équipement lié) —</option>` +
+        instruments.map(eq => `<option value="${eq.id}">${eq.code} — ${eq.designation} (Actuel : ${eq.periodicity} mois)</option>`).join('');
+      if (prev && instruments.some(x => x.id === prev)) sel.value = prev;
+    }
+
+    function onSelectOppEquip() {
+      recalcOpperet();
+    }
+
+    function recalcOpperet() {
+      let weightedSum = 0;
+      let totalWeight = 0;
+      OPPERET_CRITERIA.forEach(c => {
+        const el = document.getElementById('opp_' + c.id);
+        const v = el ? parseInt(el.value, 10) : c.val;
+        const valEl = document.getElementById('oppVal_' + c.id);
+        if (valEl) valEl.textContent = v;
+        weightedSum += v * c.weight;
+        totalWeight += c.weight;
+      });
+
+      const score = weightedSum / totalWeight; // 1.0 to 5.0
+      let months = 12;
+      let riskLevel = 'Modéré';
+      let color = '#0284c7';
+
+      if (score >= 4.2) { months = 3; riskLevel = 'Très élevé (Critique)'; color = '#dc2626'; }
+      else if (score >= 3.5) { months = 6; riskLevel = 'Élevé'; color = '#ea580c'; }
+      else if (score >= 2.7) { months = 12; riskLevel = 'Modéré (Standard)'; color = '#0284c7'; }
+      else if (score >= 2.1) { months = 18; riskLevel = 'Faible à modéré'; color = '#0d9488'; }
+      else if (score >= 1.5) { months = 24; riskLevel = 'Faible'; color = '#059669'; }
+      else { months = 36; riskLevel = 'Très faible'; color = '#059669'; }
+
+      window._lastOpperetMonths = months;
+
+      document.getElementById('oppPeriodVal').textContent = `${months} mois`;
+      document.getElementById('oppPeriodVal').style.color = color;
+      document.getElementById('oppScoreVal').textContent = `Score pondéré OPPERET : ${score.toFixed(2)} / 5.00 — Risque : ${riskLevel}`;
+
+      // Render SVG Semi-Circle Gauge
+      const pct = (score - 1) / 4; // 0 to 1
+      const angle = Math.PI * (1 - pct);
+      const nx = 110 + 75 * Math.cos(angle);
+      const ny = 110 - 75 * Math.sin(angle);
+      document.getElementById('opperetGaugeSvg').innerHTML = `
+        <path d="M 25 110 A 85 85 0 0 1 195 110" fill="none" stroke="#e2e8f0" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 25 110 A 85 85 0 0 1 85 28" fill="none" stroke="#10b981" stroke-width="16" stroke-linecap="round"/>
+        <path d="M 85 28 A 85 85 0 0 1 145 32" fill="none" stroke="#f59e0b" stroke-width="16"/>
+        <path d="M 145 32 A 85 85 0 0 1 195 110" fill="none" stroke="#ef4444" stroke-width="16" stroke-linecap="round"/>
+        <line x1="110" y1="110" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="110" cy="110" r="7" fill="#0f172a"/>
+        <text x="20" y="126" font-size="10" fill="#64748b" font-weight="700">36m</text>
+        <text x="180" y="126" font-size="10" fill="#64748b" font-weight="700">3m</text>
+      `;
+
+      const eqId = document.getElementById('oppEquipSelect').value;
+      const eq = instruments.find(x => x.id === eqId);
+      const eqLabel = eq ? `l'équipement ${eq.code} (${eq.designation})` : "l'équipement évalué";
+      document.getElementById('oppAuditText').textContent =
+        `Conformément à la norme FD X 07-014 (méthode OPPERET) et aux exigences ISO 10012 / IATF 16949, l'analyse multicritères réalisée pour ${eqLabel} aboutit à un indice de risque pondéré de ${score.toFixed(2)}/5.00 (${riskLevel}). En conséquence, l'intervalle d'étalonnage optimal est fixé à ${months} mois, garantissant la maîtrise de la dérive métrologique tout en optimisant les coûts de confirmation.`;
+    }
+
+    function applyOpperetToEquip() {
+      const eqId = document.getElementById('oppEquipSelect').value;
+      if (!eqId) {
+        showToast('Veuillez sélectionner un équipement dans la liste.', 'error');
+        return;
+      }
+      const eq = instruments.find(x => x.id === eqId);
+      if (!eq) return;
+      eq.periodicity = window._lastOpperetMonths || 12;
+      saveData();
+      populateOppSelect();
+      showToast(`Périodicité de ${eq.code} mise à jour à ${eq.periodicity} mois.`, 'success');
+    }
+
+    // =========================================================================
+    // 7. IMPORT / EXPORT JSON, CSV & RESET
+    // =========================================================================
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(instruments, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MetroFlow_Parc_${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Sauvegarde JSON téléchargée.', 'success');
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (!Array.isArray(parsed)) throw new Error('Format invalide');
+          instruments = parsed;
+          saveData();
+          renderDashboard();
+          renderInventory();
+          populateVerifSelect();
+          populateOppSelect();
+          showToast(`${instruments.length} équipements importés avec succès.`, 'success');
+        } catch (err) {
+          showToast('Fichier JSON invalide.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    }
+
+    function exportCSV() {
+      const headers = ['Code', 'Designation', 'Marque', 'Serie', 'Famille', 'Atelier', 'Min', 'Max', 'Unite', 'Resolution', 'EMT', 'IT', 'Periodicite_Mois', 'Dernier_Etal', 'Prochain_Etal', 'Statut'];
+      const rows = instruments.map(eq => {
+        const st = getEquipStatus(eq);
+        const next = addMonthsISO(eq.lastCalDate, eq.periodicity);
+        return [eq.code, eq.designation, eq.brand, eq.serial, eq.family, eq.location, eq.rangeMin, eq.rangeMax, eq.unit, eq.resolution, eq.emt, eq.it, eq.periodicity, eq.lastCalDate, next, st.label]
+          .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';');
+      });
+      const csv = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MetroFlow_Parc_${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Export CSV téléchargé.', 'success');
+    }
+
+    function requestResetDemo() {
+      openConfirmModal(
+        'Réinitialiser les données démo ?',
+        'Cette action remplacera le parc actuel par les 8 équipements industriels de démonstration.',
+        () => {
+          instruments = getDefaultInstruments();
+          saveData();
+          renderDashboard();
+          renderInventory();
+          populateVerifSelect();
+          populateOppSelect();
+          showToast('Données de démonstration restaurées.', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 8. BOOTSTRAP APPLICATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      document.getElementById('verifDate').value = new Date().toISOString().split('T')[0];
+      initOpperetSliders();
+      renderDashboard();
+      renderInventory();
+      populateVerifSelect();
+      populateOppSelect();
+      recalcOpperet();
+    });
+  </script>
+</body>
+</html>
